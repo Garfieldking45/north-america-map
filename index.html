@@ -21,6 +21,7 @@
   --sign: #006b54;
   --sign-deep: #00543f;
   --route: #1a56c4;
+  --chart: #1a56c4;
   --pin: #c4281b;
   --focus: #1a56c4;
   --shadow: 0 1px 2px rgb(0 0 0 / .14), 0 4px 14px rgb(0 0 0 / .12);
@@ -36,6 +37,7 @@
   --muted: #a3b1aa;
   --line: #303b36;
   --focus: #8db4ff;
+  --chart: #6f9df2;
   --pin: #e5574b;
 }
 
@@ -70,6 +72,28 @@ ol, ul { list-style: none; }
 .ends { display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: 6px; align-items: center; }
 .end { position: relative; }
 .end + .end { margin-top: 8px; }
+.points { position: relative; }
+.many .points { max-height: 42dvh; overflow-y: auto; margin: -3px; padding: 3px; }
+.many .ends { grid-template-columns: minmax(0, 1fr); }
+.many .end { display: grid; grid-template-columns: minmax(0, 1fr) 40px; }
+.many .end input { grid-area: 1 / 1; }
+.many .clear { right: 40px; }
+.handle { display: none; height: 46px; place-items: center; color: var(--muted); cursor: grab; touch-action: none; border-radius: 6px; }
+.many .handle { display: grid; }
+.end.dragging { opacity: .75; }
+.end.dragging .handle { cursor: grabbing; }
+.stop-number { display: grid; place-items: center; width: 20px; height: 20px; margin: -2px 0 0 -2px; padding-top: 2px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1; font-weight: 700; }
+#swap { transition: none; }
+.many #swap { width: auto; padding: 0 10px; justify-self: start; display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; font-size: 15px; }
+.many #swap::after { content: "Reverse order"; }
+.many #swap svg { width: 16px; }
+
+.shortcuts { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px -8px 0; }
+.shortcuts button { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 2px 9px 0; border-radius: 6px; font-size: 15px; font-weight: 600; }
+.shortcuts svg { margin-top: -3px; color: var(--muted); }
+#add-stop { margin-left: auto; color: var(--sign); }
+:root[data-theme="dark"] #add-stop { color: #6fcfb2; }
+@media (hover: hover) { .shortcuts button:hover { background: var(--hover); } }
 .end input {
   width: 100%; height: 46px; padding: 2px 42px 0 40px;
   border: 1px solid transparent; border-radius: 6px; background: var(--field);
@@ -83,7 +107,7 @@ ol, ul { list-style: none; }
 .icon-button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; }
 @media (hover: hover) { .icon-button:hover, .clear:hover { background: var(--hover); } }
 
-.modes { display: flex; gap: 4px; margin-top: 12px; }
+.modes { display: flex; gap: 4px; margin-top: 8px; }
 .modes label { flex: 1; cursor: pointer; }
 .modes input { position: absolute; opacity: 0; }
 .modes span { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding-top: 2px; border-radius: 6px; font-weight: 600; color: var(--muted); }
@@ -102,15 +126,16 @@ ol, ul { list-style: none; }
 .option-list input { width: 20px; height: 20px; margin: -3px 0 0; accent-color: var(--sign); }
 .option-list input:disabled + span { color: var(--muted); text-decoration: line-through; }
 
-.trip { display: none; }
+.trip-row { display: none; }
 
 /* Address suggestions */
-.suggestions { position: absolute; left: 0; right: 0; top: 50px; z-index: 10; max-height: min(360px, 48dvh); overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
+.suggestions { position: absolute; left: var(--gap); right: var(--gap); z-index: 10; max-height: min(360px, 48dvh); overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
 .suggestions li { padding: 11px 14px 9px; cursor: pointer; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .suggestions li:last-child { border-bottom: 0; }
 .suggestions li[aria-selected="true"] { background: var(--hover); }
 .suggestions small { display: block; font-size: 14px; color: var(--muted); }
 .suggestions .note { color: var(--muted); cursor: default; }
+.suggestions .heading { padding: 9px 14px 6px; font-size: 14px; font-weight: 600; background: var(--field); }
 
 /* Results */
 .results { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -132,6 +157,7 @@ ol, ul { list-style: none; }
 .summary-time { font-size: 32px; line-height: 1.1; font-weight: 800; letter-spacing: -.01em; }
 .summary-meta { margin-top: 3px; font-weight: 600; }
 .summary-via { margin-top: 2px; }
+.summary-gas { margin-top: 2px; }
 .summary-actions { display: flex; gap: 8px; margin-top: 12px; }
 .summary-actions button { min-height: 44px; padding: 2px 18px 0; border-radius: 6px; font-weight: 700; }
 .summary-actions .go { flex: 1; background: #fff; color: var(--sign-deep); }
@@ -158,6 +184,63 @@ ol, ul { list-style: none; }
 .shield.interstate { height: 27px; min-width: 30px; padding: 6px 6px 0; border: 0; border-radius: 4px 4px 13px 13px; color: #fff; background: linear-gradient(#b3202c 0 6px, #fff 6px 7px, #1b4595 7px); }
 .shield.us { border-radius: 4px 4px 11px 11px; }
 
+/* Trip details */
+.tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--gap) 14px; }
+.tools button { display: inline-flex; align-items: center; gap: 9px; }
+.tools svg { flex: none; margin-top: -2px; }
+.tools .vehicle-art { height: 30px; width: auto; }
+.detail { padding: 14px var(--gap) 16px; border-bottom: 1px solid var(--line); }
+.detail h2 { font-size: 18px; font-weight: 700; }
+.detail p { font-size: 15px; color: var(--muted); }
+.alternates + .detail { border-top: 0; }
+.tools + .detail { border-top: 1px solid var(--line); }
+.gas-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 10px; }
+.gas-fields label, .dialog form label { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.text-field { width: 100%; height: 44px; padding: 2px 12px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.text-field[aria-invalid="true"] { border-color: var(--pin); }
+.elevation-chart { position: relative; height: 104px; margin: 8px 0 4px; touch-action: pan-y; cursor: crosshair; border-radius: 4px; }
+.elevation-chart svg { width: 100%; height: 100%; overflow: visible; }
+.elevation-line { fill: none; stroke: var(--chart); stroke-width: 2; stroke-linejoin: round; }
+.elevation-area { fill: var(--chart); opacity: .14; }
+.elevation-base { stroke: var(--line); }
+.elevation-cursor { stroke: var(--muted); }
+.elevation-dot { fill: var(--chart); stroke: var(--bg); stroke-width: 2; }
+.elevation-ends { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+.elevation-readout { min-height: 1.4em; margin-top: 4px; font-size: 15px; font-weight: 600; }
+.marker-elevation { width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; background: #18211d; box-shadow: 0 1px 4px rgb(0 0 0 / .5); }
+
+/* Dialogs */
+.dialog { width: min(440px, calc(100vw - 32px)); max-height: 88dvh; padding: 8px 16px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); box-shadow: var(--shadow); overflow-y: auto; }
+.dialog::backdrop { background: rgb(0 0 0 / .45); }
+.dialog header { display: flex; align-items: center; justify-content: space-between; margin-right: -10px; }
+.dialog h2 { padding-top: 3px; font-size: 21px; font-weight: 700; }
+.dialog .fine { margin: 12px 0; font-size: 14px; color: var(--muted); }
+.primary { min-height: 46px; padding: 2px 22px 0; border-radius: 6px; background: var(--sign); color: #fff; font-weight: 700; }
+.primary:disabled { opacity: .6; cursor: default; }
+.saved-list { margin-bottom: 14px; }
+.saved-list li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.saved-list .place { flex: 1; min-width: 0; min-height: 56px; padding: 8px 8px 6px 0; text-align: left; overflow-wrap: anywhere; font-weight: 600; }
+.saved-list small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.saved-list .small-action { min-height: 44px; padding: 2px 9px 0; border-radius: 6px; font-size: 15px; color: var(--muted); }
+@media (hover: hover) { .saved-list button:hover { background: var(--hover); } }
+.dialog form { position: relative; display: grid; gap: 14px; padding-top: 6px; }
+.dialog form .suggestions { position: static; order: 1; max-height: 240px; margin-top: -8px; }
+.dialog form .form-error { order: 2; }
+.dialog form .form-actions { order: 3; }
+.form-error { color: var(--pin); font-weight: 600; }
+.form-actions { display: flex; gap: 8px; }
+.vehicles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.vehicles label, .colors label { cursor: pointer; }
+.vehicles input, .colors input { position: absolute; opacity: 0; }
+.vehicles span { display: grid; justify-items: center; gap: 8px; padding: 12px 4px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; font-weight: 600; background: var(--field); }
+.vehicles .vehicle-art { height: 66px; width: auto; }
+.vehicles input:checked + span { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+.colors { display: flex; flex-wrap: wrap; justify-content: space-between; margin: 14px 0 0; }
+.colors span { display: block; width: 34px; height: 34px; border: 1px solid rgb(127 127 127 / .6); border-radius: 50%; }
+.colors input:checked + span { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--focus); }
+.vehicles input:focus-visible + span, .colors input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 5px; }
+.vehicle-art { display: block; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .45)); }
+
 /* Map controls */
 .map-type { position: absolute; left: 12px; bottom: 34px; display: flex; background: var(--bg); border-radius: 6px; box-shadow: var(--shadow); }
 .map-type label { cursor: pointer; }
@@ -176,7 +259,9 @@ ol, ul { list-style: none; }
 .marker { cursor: grab; }
 .marker-from { width: 22px; height: 22px; border: 6px solid #18211d; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #fff, 0 2px 5px rgb(0 0 0 / .4); }
 .marker-to svg { filter: drop-shadow(0 2px 2px rgb(0 0 0 / .35)); }
-.marker-me { width: 26px; height: 26px; }
+.marker-me { display: block; }
+.marker-me .vehicle-art { height: 60px; width: auto; }
+.marker-stop { display: grid; place-items: center; width: 28px; height: 28px; padding-top: 2px; border: 2px solid #fff; border-radius: 50%; background: #18211d; color: #fff; font-size: 15px; line-height: 1; font-weight: 700; box-shadow: 0 2px 5px rgb(0 0 0 / .4); }
 
 .map-menu { position: absolute; z-index: 5; min-width: 210px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); overflow: hidden; }
 .map-menu button { display: block; width: 100%; min-height: 46px; padding: 2px 16px 0; text-align: left; }
@@ -212,8 +297,12 @@ ol, ul { list-style: none; }
   .modes { margin-top: 6px; }
   .modes span { height: 40px; }
   .options { margin-top: 0; }
-  .compact .ends, .compact .options { display: none; }
-  .compact .trip { display: block; width: 100%; min-height: 48px; padding: 4px 6px 2px; text-align: left; }
+  .compact .ends, .compact .options, .compact .shortcuts { display: none; }
+  .compact .trip-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; }
+  .trip { min-height: 48px; padding: 4px 6px 2px; text-align: left; }
+  .suggestions { left: 8px; right: 8px; }
+  .shortcuts { margin-top: 4px; }
+  .dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: 14px 14px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   .trip span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.35; }
   .trip span:first-child { font-size: 14px; color: var(--muted); }
   .trip span:last-child { font-weight: 700; }
@@ -235,7 +324,7 @@ ol, ul { list-style: none; }
   .navigating .has-sheet .maplibregl-ctrl-bottom-right { bottom: 0; }
   .navigating .stage .maplibregl-ctrl-top-right { top: auto; }
 }
-@media (max-width: 360px) { .modes svg { display: none; } }
+@media (max-width: 360px) { .modes svg, .shortcuts svg { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
   .progress::after { width: 100%; animation: none; opacity: .6; }
@@ -247,25 +336,19 @@ ol, ul { list-style: none; }
   <div class="panel">
     <form class="search" id="search" autocomplete="off">
       <h1 class="visually-hidden">North America directions</h1>
-      <button class="trip" id="trip" type="button" aria-label="Edit start and destination"><span id="trip-from"></span><span id="trip-to"></span></button>
+      <div class="trip-row">
+        <button class="trip" id="trip" type="button" aria-label="Edit addresses"><span id="trip-from"></span><span id="trip-to"></span></button>
+        <button class="icon-button" id="trip-add" type="button" aria-label="Add a stop"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.200" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></button>
+      </div>
       <div class="ends">
-        <div>
-          <div class="end" data-end="from">
-            <label class="visually-hidden" for="from">Starting address</label>
-            <svg class="end-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>
-            <input id="from" type="text" placeholder="Starting address" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="from-list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-            <button class="clear" type="button" aria-label="Clear starting address" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2"/></svg></button>
-            <ul class="suggestions" id="from-list" role="listbox" aria-label="Starting address suggestions" hidden></ul>
-          </div>
-          <div class="end" data-end="to">
-            <label class="visually-hidden" for="to">Destination address</label>
-            <svg class="end-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a6 6 0 0 0-6 6c0 4.2 6 10 6 10s6-5.800 6-10a6 6 0 0 0-6-6zm0 8.200A2.200 2.200 0 1 1 8 3.800a2.200 2.200 0 0 1 0 4.400z" fill="var(--pin)"/></svg>
-            <input id="to" type="text" placeholder="Destination address" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="to-list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
-            <button class="clear" type="button" aria-label="Clear destination" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2"/></svg></button>
-            <ul class="suggestions" id="to-list" role="listbox" aria-label="Destination suggestions" hidden></ul>
-          </div>
-        </div>
+        <ol class="points" id="points"></ol>
         <button class="icon-button" id="swap" type="button" aria-label="Swap start and destination"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 20V3M2 7l4-4 4 4M14 2v17M10 15l4 4 4-4"/></svg></button>
+      </div>
+      <div class="shortcuts">
+        <button type="button" data-shortcut="home"><svg width="18" height="17" viewBox="0 0 18 17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1.500 8.500L9 2l7.500 6.500M4 7v8.500h10V7"/></svg>Home</button>
+        <button type="button" data-shortcut="work"><svg width="18" height="17" viewBox="0 0 18 17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5.500h14V15H2zM6 5V2h6v3M2 10h14"/></svg>Work</button>
+        <button type="button" id="saved-open"><svg width="18" height="17" viewBox="0 0 18 17" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.500l2.300 4.800 5.200.7-3.800 3.600.9 5.200L9 13.300l-4.600 2.500.9-5.200L1.500 7l5.200-.7z"/></svg>Saved</button>
+        <button type="button" id="add-stop" hidden>Add stop</button>
       </div>
       <button class="visually-hidden" type="submit" tabindex="-1">Get directions</button>
 
@@ -302,6 +385,7 @@ ol, ul { list-style: none; }
     <div class="map-menu" id="map-menu" role="menu" hidden>
       <button type="button" role="menuitem" data-set="from">Directions from here</button>
       <button type="button" role="menuitem" data-set="to">Directions to here</button>
+      <button type="button" role="menuitem" data-set="stop">Add as a stop</button>
     </div>
 
     <div class="nav-sign sign">
@@ -321,6 +405,30 @@ ol, ul { list-style: none; }
     </div>
   </div>
 </div>
+
+<dialog class="dialog" id="saved" aria-labelledby="saved-title">
+  <header><h2 id="saved-title">Saved places</h2><button class="icon-button" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2"/></svg></button></header>
+  <div id="saved-browse">
+    <ul class="saved-list" id="saved-list"></ul>
+    <button class="text-button" id="saved-add" type="button">Add a favorite</button>
+    <p class="fine">Saved in this browser only. Clearing your browsing data removes them.</p>
+  </div>
+  <form id="saved-form" autocomplete="off" hidden>
+    <div id="saved-name-row"><label for="saved-name">Name</label><input class="text-field" id="saved-name" type="text" maxlength="40" placeholder="Gym, Grandma, Trailhead"></div>
+    <div><label for="saved-address">Address</label><input class="text-field" id="saved-address" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <p class="form-error" id="saved-error" role="alert" hidden></p>
+    <div class="form-actions"><button class="primary" id="saved-save" type="submit">Save</button><button class="text-button" id="saved-cancel" type="button">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="vehicle" aria-labelledby="vehicle-title">
+  <header><h2 id="vehicle-title">Your vehicle</h2><button class="icon-button" type="button" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2"/></svg></button></header>
+  <div class="vehicles" id="vehicle-shapes" role="radiogroup" aria-label="Vehicle"></div>
+  <div class="colors" id="vehicle-colors" role="radiogroup" aria-label="Color"></div>
+  <p class="fine">This shows where you are after you press Start on a drive.</p>
+  <button class="primary" type="button" data-close>Done</button>
+</dialog>
+
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
@@ -330,8 +438,9 @@ ol, ul { list-style: none; }
 
 const API = {
   geocode: 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer',
-  geocodeBackup: 'https://photon.komoot.io',
+  geocodeBackup: 'https://nominatim.openstreetmap.org/search',
   route: 'https://valhalla1.openstreetmap.de/route',
+  height: 'https://valhalla1.openstreetmap.de/height',
   longRoute: 'https://router.project-osrm.org/route/v1/driving',
   tiles: 'https://tiles.openfreemap.org/styles',
   esriTiles: 'https://server.arcgisonline.com/ArcGIS/rest/services/'
@@ -344,6 +453,8 @@ const REQUEST_TIMEOUT_MS = 30000;
 const OFF_ROUTE_M = 60;
 const REROUTE_WAIT_MS = 10000;
 const MY_LOCATION = 'My location';
+const MAX_POINTS = 10;
+const ELEVATION_SAMPLES = 160;
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -354,19 +465,20 @@ const el = (tag, props = {}, ...children) => {
 const isPhone = matchMedia('(max-width: 760px)');
 
 const state = {
-  from: null, to: null,
   mode: 'auto',
   routes: [], active: 0, notice: '',
   nav: null
 };
 let map, routeRequest, currentStyle;
-const markers = {};
+const points = [];          // the address rows, in travel order
+let elevationMarker;
 
 /* ---------- Small helpers ---------- */
 
 const storage = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
-  set(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode: setting just won't persist */ } }
+  set(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } },
+  getJSON(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
 };
 
 let toastTimer;
@@ -409,6 +521,10 @@ function formatDistance(meters) {
   return (miles < 10 ? miles.toFixed(1) : Math.round(miles).toLocaleString()) + ' mi';
 }
 
+function formatHeight(meters) {
+  return $('metric').checked ? Math.round(meters).toLocaleString() + ' m' : Math.round(meters * 3.28084).toLocaleString() + ' ft';
+}
+
 function formatTime(seconds) {
   const minutes = Math.max(1, Math.round(seconds / 60));
   if (minutes < 60) return minutes + ' min';
@@ -447,9 +563,29 @@ function decodePolyline(text, precision) {
   return points;
 }
 
+function encodePolyline(coords) {
+  let text = '', lat = 0, lng = 0;
+  const write = delta => {
+    let value = delta < 0 ? ~(delta << 1) : delta << 1;
+    while (value >= 32) { text += String.fromCharCode((32 | (value & 31)) + 63); value >>= 5; }
+    text += String.fromCharCode(value + 63);
+  };
+  for (const point of coords) {
+    const nextLat = Math.round(point[1] * 1e6), nextLng = Math.round(point[0] * 1e6);
+    write(nextLat - lat);
+    write(nextLng - lng);
+    lat = nextLat;
+    lng = nextLng;
+  }
+  return text;
+}
+
+const append = (target, items) => { for (const item of items) target.push(item); };
+
 /* ---------- Address search ---------- */
 
 const makePlace = (name, lng, lat, query = name) => ({ name, lng, lat, query });
+const shortName = place => parseCoordinates(place.name) ? place.name : place.name.split(', ')[0];
 
 function parseCoordinates(text) {
   const match = text.trim().match(/^(-?\d{1,2}(?:\.\d+)?)[,\s]+(-?\d{1,3}(?:\.\d+)?)$/);
@@ -464,41 +600,41 @@ function nearParameter(otherEnd) {
   return near ? { location: near.lng.toFixed(3) + ',' + near.lat.toFixed(3) } : {};
 }
 
+// Only used after a person submits an address. This service does not allow search-as-you-type.
 async function backupSearch(text, signal) {
-  const { west, south, east, north } = LIMITS;
-  const params = new URLSearchParams({ q: text, limit: 6, lang: 'en', bbox: [west, south, east, north].join() });
-  const data = await getJSON(API.geocodeBackup + '/api/?' + params, signal);
-  return data.features.map(({ properties: p, geometry }) => {
-    const street = [p.housenumber, p.street].filter(Boolean).join(' ');
-    const name = [...new Set([p.name, street, p.city, p.state, p.country].filter(Boolean))].join(', ');
-    return { text: name, place: makePlace(name, ...geometry.coordinates) };
-  });
+  const params = new URLSearchParams({ q: text, format: 'jsonv2', limit: 6, countrycodes: 'us,ca,mx,gt,bz,hn,sv,ni,cr,pa,cu,do,ht,jm,bs,pr' });
+  const data = await getJSON(API.geocodeBackup + '?' + params, signal);
+  return data.map(match => makePlace(match.display_name, +match.lon, +match.lat));
 }
 
-async function suggest(text, otherEnd, signal) {
-  const params = new URLSearchParams({ text, f: 'json', maxSuggestions: 6, countryCode: COUNTRIES, ...nearParameter(otherEnd) });
-  try {
-    const data = await getJSON(API.geocode + '/suggest?' + params, signal);
-    if (!data.suggestions) throw new Error('No suggestion list');
-    return data.suggestions;
-  } catch (error) {
-    if (signal.aborted) throw error;
-    return backupSearch(text, signal);
+async function suggest(text, near, signal) {
+  const params = new URLSearchParams({ text, f: 'json', maxSuggestions: 6, countryCode: COUNTRIES, ...nearParameter(near) });
+  const data = await getJSON(API.geocode + '/suggest?' + params, signal);
+  if (!data.suggestions) throw new Error('No suggestion list');
+  return data.suggestions;
+}
+
+async function fullSearch(text, near, signal, magicKey) {
+  const params = new URLSearchParams({ SingleLine: text, f: 'json', maxLocations: 6, countryCode: COUNTRIES, outFields: 'LongLabel', ...nearParameter(near) });
+  if (magicKey) params.set('magicKey', magicKey);
+  const data = await getJSON(API.geocode + '/findAddressCandidates?' + params, signal);
+  if (!data.candidates) throw new Error('No candidate list');
+  const found = new Map();
+  for (const { address, attributes, location: at } of data.candidates) {
+    const name = attributes.LongLabel || address;
+    if (!found.has(name)) found.set(name, makePlace(name, at.x, at.y));
   }
+  return [...found.values()];
 }
 
-async function findPlaces(text, otherEnd, magicKey, signal) {
+async function findPlaces(text, near, magicKey, signal) {
   const typed = parseCoordinates(text);
   if (typed) return [typed];
-  const params = new URLSearchParams({ SingleLine: text, f: 'json', maxLocations: 6, countryCode: COUNTRIES, outFields: 'PlaceName,LongLabel', ...nearParameter(otherEnd) });
-  if (magicKey) params.set('magicKey', magicKey);
   try {
-    const data = await getJSON(API.geocode + '/findAddressCandidates?' + params, signal);
-    if (!data.candidates) throw new Error('No candidate list');
-    return data.candidates.map(c => makePlace(c.attributes.LongLabel || c.address, c.location.x, c.location.y));
+    return await fullSearch(text, near, signal, magicKey);
   } catch (error) {
     if (signal?.aborted) throw error;
-    return (await backupSearch(text, signal)).map(item => item.place);
+    return backupSearch(text, signal);
   }
 }
 
@@ -526,12 +662,14 @@ function locate() {
   });
 }
 
-function createField(end) {
-  const other = end === 'from' ? 'to' : 'from';
-  const root = document.querySelector('[data-end="' + end + '"]');
-  const input = root.querySelector('input');
-  const list = root.querySelector('ul');
-  const clear = root.querySelector('.clear');
+// Attaches an address suggestion list to a text box.
+// picked(place) runs when a place is chosen; near() gives a place to search around.
+function createCombo({ input, host, near, picked, starters }) {
+  const list = el('ul', { className: 'suggestions', id: input.id + '-list', hidden: true });
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', 'Address suggestions');
+  input.setAttribute('aria-controls', list.id);
+  host.append(list);
   let items = [], highlighted = -1, timer, request;
 
   function close() {
@@ -546,119 +684,440 @@ function createField(end) {
 
   function highlight(index) {
     highlighted = index;
-    [...list.children].forEach((node, i) => node.setAttribute('aria-selected', i === index));
-    if (index < 0) return input.removeAttribute('aria-activedescendant');
-    input.setAttribute('aria-activedescendant', list.children[index].id);
-    list.children[index].scrollIntoView({ block: 'nearest' });
+    const options = list.querySelectorAll('[role="option"]');
+    options.forEach((node, i) => node.setAttribute('aria-selected', i === index));
+    input.setAttribute('aria-activedescendant', options[index].id);
+    options[index].scrollIntoView({ block: 'nearest' });
   }
 
-  function open(newItems, note) {
+  function open(newItems, { note, heading } = {}) {
     items = newItems;
     highlighted = -1;
     input.removeAttribute('aria-activedescendant');
     list.replaceChildren(...items.map((item, i) => {
       const [first, ...rest] = item.text.split(', ');
-      const row = el('li', { id: end + '-option-' + i }, first);
+      const detail = item.detail || rest.join(', ');
+      const row = el('li', { id: list.id + '-' + i }, item.detail ? item.text : first);
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', 'false');
-      if (rest.length) row.append(el('small', { textContent: rest.join(', ') }));
-      row.addEventListener('mousedown', event => event.preventDefault());
+      if (detail) row.append(el('small', { textContent: detail }));
       row.addEventListener('click', () => choose(item));
       return row;
     }));
+    if (heading) list.prepend(el('li', { className: 'note heading', textContent: heading }));
     if (note) list.append(el('li', { className: 'note', textContent: note }));
+    list.style.top = input.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 5 + 'px';
+    list.scrollTop = 0;
     list.hidden = !list.children.length;
     input.setAttribute('aria-expanded', String(!list.hidden));
   }
+
+  const NOT_RESPONDING = 'Address search is not responding. Check your connection and try again.';
 
   async function choose(item) {
     cancel();
     if (item.locate) {
       close();
       input.value = 'Finding your location…';
-      try { set(await locate()); update(); }
-      catch (error) { set(null); toast(error.message); }
+      try { picked(await locate()); }
+      catch (error) { input.value = ''; toast(error.message); }
       return;
     }
-    if (item.place) { set(item.place); update(); return; }
-    input.value = item.text;
+    if (item.place) { close(); return picked(item.place); }
+    input.value = item.query || item.text;
+    open([], { note: 'Searching…' });
     request = new AbortController();
     const { signal } = request;
     try {
-      const places = await findPlaces(item.text, state[other], item.magicKey, signal);
+      const found = await findPlaces(item.query || item.text, near(), item.magicKey, signal);
       if (signal.aborted) return;
-      if (!places.length) return open([], 'No match for that address. Add a city or ZIP code.');
-      if (item.isCollection && places.length > 1) return open(places.map(place => ({ text: place.name, place })));
-      set(places[0]);
-      update();
+      if (!found.length) return open([], { note: 'No match for that address. Add a city or ZIP code.' });
+      if (item.isCollection && found.length > 1) return open(found.map(place => ({ text: place.name, place })));
+      close();
+      picked(found[0]);
     } catch {
-      if (!signal.aborted) open([], 'Address search is not responding. Check your connection and try again.');
+      if (!signal.aborted) open([], { note: NOT_RESPONDING });
     }
   }
 
-  function set(place) {
-    cancel();
-    close();
-    state[end] = place;
-    input.value = place ? place.name : '';
-    input.removeAttribute('aria-invalid');
-    clear.hidden = !place;
-    drawMarker(end);
+  async function lookUp(text) {
+    request = new AbortController();
+    const { signal } = request;
+    const show = (...args) => { if (!signal.aborted && document.activeElement === input) open(...args); };
+    try {
+      const quick = await suggest(text, near(), signal);
+      if (quick.length) return show(quick);
+      // Quick suggestions need near-perfect spelling. The full search forgives typos.
+      show([], { note: 'Searching…' });
+      const found = await fullSearch(text, near(), signal);
+      if (found.length) show(found.map(place => ({ text: place.name, place })), { heading: 'Did you mean' });
+      else show([], { note: 'No matches. Check the spelling, or add a city.' });
+    } catch {
+      show([], { note: NOT_RESPONDING });
+    }
   }
 
-  // Turns text the person typed but never picked from the list into a place.
-  async function resolve() {
-    const text = input.value.trim();
-    if (state[end] || !text) return;
-    cancel();
-    close();
-    const places = await findPlaces(text, state[other]);
-    if (input.value.trim() !== text) return;
-    if (places.length) return set(places[0]);
-    input.setAttribute('aria-invalid', 'true');
-    throw new RouteError('No match for “' + text + '”', 'Check the spelling, or add a city, state or ZIP code.');
-  }
+  // Keeps focus in the text box while the list is being tapped.
+  list.addEventListener('mousedown', event => event.preventDefault());
 
   input.addEventListener('input', () => {
     cancel();
-    input.removeAttribute('aria-invalid');
-    clear.hidden = !input.value;
-    if (state[end]) { state[end] = null; drawMarker(end); clearRoutes(); }
     const text = input.value.trim();
-    if (text.length < 3) return text ? close() : open([{ text: 'Use my location', locate: true }]);
-    timer = setTimeout(async () => {
-      request = new AbortController();
-      const { signal } = request;
-      try {
-        const found = await suggest(text, state[other], signal);
-        if (!signal.aborted && document.activeElement === input) open(found, found.length ? '' : 'No matches yet. Keep typing, or add a city.');
-      } catch {
-        if (!signal.aborted) open([], 'Address search is not responding. Check your connection and try again.');
-      }
-    }, 220);
+    if (!text) return open(starters());
+    if (text.length < 3) return close();
+    timer = setTimeout(lookUp, 220, text);
   });
-
-  input.addEventListener('focus', () => {
-    if (state[end]) input.select();
-    else if (!input.value) open([{ text: 'Use my location', locate: true }]);
-  });
+  input.addEventListener('focus', () => { if (!input.value) open(starters()); });
   input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) close(); }, 120));
-
   input.addEventListener('keydown', event => {
-    if (event.key === 'Escape') return close();
+    if (event.key === 'Escape' && !list.hidden) { event.preventDefault(); event.stopPropagation(); return close(); }
     if (event.key === 'Enter' && highlighted >= 0) { event.preventDefault(); return choose(items[highlighted]); }
     if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || !items.length) return;
     event.preventDefault();
     const step = event.key === 'ArrowDown' ? 1 : -1;
-    highlight((highlighted + step + items.length) % items.length);
+    highlight(highlighted < 0 && step < 0 ? items.length - 1 : (highlighted + step + items.length) % items.length);
   });
 
-  clear.addEventListener('click', () => { set(null); clearRoutes(); input.focus(); });
-
-  return { input, set, resolve, close };
+  return { close, stop() { cancel(); close(); }, remove() { cancel(); list.remove(); } };
 }
 
-const fields = { from: createField('from'), to: createField('to') };
+/* ---------- Address rows: start, stops, destination ---------- */
+
+const filledPoints = () => points.filter(point => point.place);
+const tripPlaces = () => filledPoints().map(point => point.place);
+const tripReady = () => Boolean(points[0].place) && filledPoints().length > 1;
+
+function icon(width, height, body) {
+  const template = document.createElement('template');
+  template.innerHTML = '<svg width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">' + body + '</svg>';
+  return template.content.firstChild;
+}
+const START_MARK = '<circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="3.500"/>';
+const END_MARK = '<path d="M8 0a6 6 0 0 0-6 6c0 4.200 6 10 6 10s6-5.800 6-10a6 6 0 0 0-6-6zm0 8.200A2.200 2.200 0 1 1 8 3.800a2.200 2.200 0 0 1 0 4.400z" fill="var(--pin)"/>';
+const CROSS = '<path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2"/>';
+const GRIP = '<path d="M2 3h14M2 8h14M2 13h14" stroke="currentColor" stroke-width="2"/>';
+
+let pointCount = 0;
+function createPoint() {
+  const id = 'point-' + ++pointCount;
+  const mark = el('span', { className: 'end-mark' });
+  const label = el('label', { className: 'visually-hidden', htmlFor: id });
+  const input = el('input', { id, type: 'text', autocomplete: 'off', spellcheck: false, enterKeyHint: 'go' });
+  for (const [name, value] of Object.entries({ role: 'combobox', 'aria-expanded': 'false', 'aria-autocomplete': 'list', autocorrect: 'off' })) input.setAttribute(name, value);
+  const clear = el('button', { type: 'button', className: 'clear' }, icon(14, 14, CROSS));
+  const handle = el('button', { type: 'button', className: 'handle' }, icon(18, 16, GRIP));
+  const row = el('li', { className: 'end' }, label, mark, input, clear, handle);
+  const point = { place: null, row, input, mark, label, clear, handle };
+
+  point.set = place => {
+    point.combo.stop();
+    point.place = place;
+    input.value = place ? place.name : '';
+    input.removeAttribute('aria-invalid');
+    refreshPoints();
+    drawMarkers();
+  };
+
+  // Turns text the person typed but never picked from the list into a place.
+  point.resolve = async () => {
+    const text = input.value.trim();
+    if (point.place || !text) return;
+    point.combo.stop();
+    const found = await findPlaces(text, point.near());
+    if (input.value.trim() !== text) return;
+    if (found.length) return point.set(found[0]);
+    input.setAttribute('aria-invalid', 'true');
+    throw new RouteError('No match for “' + text + '”', 'Check the spelling, or add a city, state or ZIP code.');
+  };
+
+  point.near = () => points.find(other => other !== point && other.place)?.place;
+  point.combo = createCombo({
+    input, host: $('search'), near: point.near,
+    picked: place => { point.set(place); update(); },
+    starters: () => [
+      { text: 'Use my location', locate: true },
+      ...savedPlaces().filter(saved => saved.query).map(saved => ({ text: saved.name, detail: saved.query, query: saved.query }))
+    ]
+  });
+
+  input.addEventListener('input', () => {
+    input.removeAttribute('aria-invalid');
+    if (point.place) { point.place = null; drawMarkers(); clearRoutes(); }
+    refreshPoints();
+  });
+  input.addEventListener('focus', () => { if (point.place) input.select(); });
+  clear.addEventListener('click', () => {
+    if (points.length > 2) return removePoint(point);
+    point.set(null);
+    clearRoutes();
+    saveLink();
+    input.focus();
+  });
+  handle.addEventListener('pointerdown', event => startRowDrag(event, point));
+  handle.addEventListener('keydown', event => {
+    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    if (movePoint(point, step)) update();
+  });
+  return point;
+}
+
+function refreshPoints() {
+  const many = points.length > 2;
+  $('search').classList.toggle('many', many);
+  points.forEach((point, i) => {
+    const kind = i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'stop';
+    const name = { start: 'Starting address', end: 'Destination address', stop: 'Address for stop ' + i }[kind];
+    point.input.placeholder = name;
+    point.label.textContent = name;
+    point.clear.setAttribute('aria-label', (many ? 'Remove ' : 'Clear ') + name.toLowerCase());
+    point.clear.hidden = !many && !point.input.value;
+    point.handle.setAttribute('aria-label', 'Move ' + name.toLowerCase() + '. Drag, or use the up and down arrow keys.');
+    point.mark.replaceChildren(kind === 'stop' ? el('span', { className: 'stop-number', textContent: i }) : icon(16, 16, kind === 'start' ? START_MARK : END_MARK));
+  });
+  $('swap').setAttribute('aria-label', many ? 'Reverse the order of all stops' : 'Swap start and destination');
+  $('add-stop').hidden = !tripReady() || points.length >= MAX_POINTS;
+}
+
+function addPoint(place) {
+  if (points.length >= MAX_POINTS) { toast('A trip can have up to ' + MAX_POINTS + ' addresses.'); return null; }
+  const point = createPoint();
+  points.push(point);
+  $('points').append(point.row);
+  if (place) point.set(place); else refreshPoints();
+  return point;
+}
+
+function removePoint(point) {
+  points.splice(points.indexOf(point), 1);
+  point.combo.remove();
+  point.marker?.remove();
+  point.row.remove();
+  refreshPoints();
+  drawMarkers();
+  if (point.place) update();
+}
+
+function editNewStop() {
+  const empty = points.find(point => !point.place && !point.input.value) || addPoint();
+  if (!empty) return;
+  $('search').classList.remove('compact');
+  $('results').classList.remove('open');
+  syncGrip();
+  empty.input.focus();
+  empty.row.scrollIntoView({ block: 'nearest' });
+}
+
+// Moves the neighboring row instead of this one, so a drag or keyboard focus is never interrupted.
+function movePoint(point, step) {
+  const from = points.indexOf(point), to = from + step;
+  if (to < 0 || to >= points.length) return false;
+  const neighbor = points[to];
+  points[to] = point;
+  points[from] = neighbor;
+  if (step > 0) point.row.before(neighbor.row); else point.row.after(neighbor.row);
+  refreshPoints();
+  drawMarkers();
+  return true;
+}
+
+function startRowDrag(event, point) {
+  if (event.button) return;
+  event.preventDefault();
+  const { handle, row } = point;
+  let moved = false;
+  handle.setPointerCapture(event.pointerId);
+  row.classList.add('dragging');
+  const onMove = ({ clientY }) => {
+    const i = points.indexOf(point);
+    const middle = other => { const box = other.row.getBoundingClientRect(); return box.top + box.height / 2; };
+    if (points[i + 1] && clientY > middle(points[i + 1])) moved = movePoint(point, 1);
+    else if (points[i - 1] && clientY < middle(points[i - 1])) moved = movePoint(point, -1);
+  };
+  const onEnd = () => {
+    handle.removeEventListener('pointermove', onMove);
+    handle.removeEventListener('lostpointercapture', onEnd);
+    row.classList.remove('dragging');
+    if (moved) update();
+  };
+  handle.addEventListener('pointermove', onMove);
+  handle.addEventListener('lostpointercapture', onEnd);
+}
+
+/* ---------- Saved places ---------- */
+
+const FIXED_PLACES = [{ id: 'home', name: 'Home' }, { id: 'work', name: 'Work' }];
+
+// Only the address text is kept. It is looked up again each time, as the free search terms require.
+function savedPlaces() {
+  const stored = storage.getJSON('places');
+  const list = Array.isArray(stored) ? stored.filter(item => item && item.id && item.name && item.query) : [];
+  return [
+    ...FIXED_PLACES.map(fixed => ({ ...fixed, query: list.find(item => item.id === fixed.id)?.query || '' })),
+    ...list.filter(item => !FIXED_PLACES.some(fixed => fixed.id === item.id))
+  ];
+}
+
+function storePlaces(list) {
+  const saved = storage.set('places', JSON.stringify(list.filter(item => item.query)));
+  if (!saved) toast('This browser is blocking storage, so the place was not saved. Private tabs often do this.');
+  return saved;
+}
+
+const savableQuery = place => place.query === 'me' ? place.lat.toFixed(5) + ', ' + place.lng.toFixed(5) : place.query;
+
+async function goToSaved(saved) {
+  $('saved').close();
+  const end = points.at(-1), start = points[0];
+  end.combo.stop();
+  end.place = null;
+  end.input.value = saved.query;
+  refreshPoints();
+  if (!start.place && !start.input.value.trim()) {
+    start.input.value = 'Finding your location…';
+    try { start.set(await locate()); }
+    catch (error) { start.set(null); toast(error.message); }
+  }
+  submit();
+}
+
+let editing;
+function editSaved(saved) {
+  editing = saved;
+  const fixed = FIXED_PLACES.some(item => item.id === saved.id);
+  $('saved-title').textContent = fixed ? saved.name + ' address' : saved.query ? 'Edit favorite' : 'Add a favorite';
+  $('saved-name-row').hidden = fixed;
+  $('saved-name').value = saved.name;
+  $('saved-address').value = saved.query;
+  $('saved-error').hidden = true;
+  $('saved-browse').hidden = true;
+  $('saved-form').hidden = false;
+  if (!$('saved').open) $('saved').showModal();
+  $(fixed || saved.name ? 'saved-address' : 'saved-name').focus();
+}
+
+function browseSaved() {
+  $('saved-title').textContent = 'Saved places';
+  $('saved-browse').hidden = false;
+  $('saved-form').hidden = true;
+  $('saved-list').replaceChildren(...savedPlaces().map(saved => {
+    const open = el('button', { type: 'button', className: 'place' }, saved.name, el('small', { textContent: saved.query || 'Add an address' }));
+    open.addEventListener('click', () => saved.query ? goToSaved(saved) : editSaved(saved));
+    const row = el('li', {}, open);
+    if (saved.query) {
+      const edit = el('button', { type: 'button', className: 'small-action', textContent: 'Edit' });
+      edit.setAttribute('aria-label', 'Edit ' + saved.name);
+      edit.addEventListener('click', () => editSaved(saved));
+      const remove = el('button', { type: 'button', className: 'small-action', textContent: 'Remove' });
+      remove.setAttribute('aria-label', 'Remove ' + saved.name);
+      remove.addEventListener('click', () => {
+        storePlaces(savedPlaces().filter(item => item.id !== saved.id));
+        browseSaved();
+        $('saved-add').focus();
+      });
+      row.append(edit, remove);
+    }
+    return row;
+  }));
+  if (!$('saved').open) $('saved').showModal();
+}
+
+async function saveEdited(event) {
+  event.preventDefault();
+  const fail = (text, field) => {
+    $('saved-error').textContent = text;
+    $('saved-error').hidden = false;
+    field.focus();
+  };
+  const fixed = FIXED_PLACES.some(item => item.id === editing.id);
+  const name = fixed ? editing.name : $('saved-name').value.trim();
+  const text = $('saved-address').value.trim();
+  if (!name) return fail('Give this place a name.', $('saved-name'));
+  if (!text) return fail('Enter an address.', $('saved-address'));
+  $('saved-error').hidden = true;
+  $('saved-save').disabled = true;
+  try {
+    const [match] = await findPlaces(text, points[0].place);
+    if (!match) return fail('No match for that address. Add a city or ZIP code.', $('saved-address'));
+    const list = savedPlaces().filter(item => item.id !== editing.id);
+    list.push({ id: editing.id, name, query: match.query });
+    if (storePlaces(list)) toast(name + ' saved.');
+    if (state.routes.length) renderResults();
+    browseSaved();
+  } catch {
+    fail('Address search is not responding. Check your connection and try again.', $('saved-address'));
+  } finally {
+    $('saved-save').disabled = false;
+  }
+}
+
+const savedCombo = createCombo({
+  input: $('saved-address'), host: $('saved-form'), near: () => points[0].place,
+  picked: place => { $('saved-address').value = savableQuery(place); },
+  starters: () => []
+});
+
+/* ---------- Vehicle ---------- */
+
+const WHEELS = '<path d="M4 13v11M36 13v11M4 47v11M36 47v11" stroke="#15191b" stroke-width="5" stroke-linecap="round"/>';
+const LIGHTS = '<path d="M9.500 7.500l4-2M30.500 7.500l-4-2" stroke="#fff3c4" stroke-width="2.800" stroke-linecap="round"/><path d="M9.500 66.500h5M25.500 66.500h5" stroke="#d6301f" stroke-width="2.600" stroke-linecap="round"/>';
+const GLASS = 'fill="#1d2b33"';
+const body = d => '<path d="' + d + '" fill="COLOR" stroke="#fff" stroke-width="1.600"/>';
+const VEHICLES = {
+  arrow: ['Arrow', '<path d="M20 12l15 44-15-9-15 9z" fill="COLOR" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>'],
+  sedan: ['Sedan', WHEELS + body('M20 2.500c9 0 13 3 14 10.500l.5 23-.5 24c-.5 7-5 9-14 9s-13.500-2-14-9l-.5-24 .5-23C7 5.500 11 2.500 20 2.500z') + LIGHTS +
+    '<path d="M9 24q11-5 22 0l-2.500 8.500q-8.500-3-17 0zM11.500 51q8.500 2.500 17 0l2.500 6.500q-11 4-22 0zM8 28l2 6v15l-2 5zM32 28l-2 6v15l2 5z" ' + GLASS + '/>'],
+  sports: ['Sports car', WHEELS + body('M20 2c7 0 11 4 13 12l-1 16 3 14-.5 18c-1.500 6-7.500 7-14.500 7s-13-1-14.500-7L5 44l3-14L7 14C9 6 13 2 20 2z') + LIGHTS +
+    '<path d="M17.500 3v63M22.500 3v63" stroke="#fff" stroke-width="2.200" opacity=".9"/><path d="M10.500 30q9.500-5 19 0l-2 8.500q-7.500-2.500-15 0zM13 51q7 2 14 0l1.500 5q-8.500 2.500-17 0z" ' + GLASS + '/><path d="M6 62.500h28" stroke="#15191b" stroke-width="3" stroke-linecap="round"/>'],
+  suv: ['SUV', WHEELS + body('M11 3h18q5 1 5.500 8v51q-.5 7-5.500 7.500H11Q6 69 5.500 62V11Q6 4 11 3z') + LIGHTS +
+    '<path d="M8.500 19.500q11.500-4 23 0l-2 7.500q-9.500-2.500-19 0zM11 60q9 2 18 0l1 4q-10 1.500-20 0zM8 25l1.800 5v26L8 59zM32 25l-1.800 5v26l1.800 3z" ' + GLASS + '/><path d="M13 31v25M27 31v25" stroke="#15191b" stroke-width="1.800" stroke-linecap="round"/>'],
+  pickup: ['Pickup', WHEELS + body('M11 3h18q5 1 5.500 8v51q-.5 7-4.500 7.500H10Q6 69 5.500 62V11Q6 4 11 3z') + LIGHTS +
+    '<path d="M8.500 20q11.500-4 23 0l-2 7.500q-9.500-2.500-19 0zM11 37.500h18l1 3.500H10z" ' + GLASS + '/><rect x="9" y="44" width="22" height="20" rx="1.500" fill="#2a3134"/><path d="M14.500 45v18M20 45v18M25.500 45v18" stroke="#465054" stroke-width="1.200"/>'],
+  motorcycle: ['Motorcycle', '<path d="M20 7v12M20 52v12" stroke="#15191b" stroke-width="6.500" stroke-linecap="round"/><path d="M8 25q12-8 24 0" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/><path d="M8 25q12-8 24 0" fill="none" stroke="#15191b" stroke-width="3" stroke-linecap="round"/>' +
+    body('M20 17c5 0 7 5 7 13 0 5-2 7-2 11l2 12q-7 6-14 0l2-12c0-4-2-6-2-11 0-8 2-13 7-13z') + '<path d="M16 39h8l1.500 12q-5.500 3-11 0z" fill="#15191b"/><circle cx="20" cy="20.500" r="2.500" fill="#fff3c4"/>']
+};
+const COLORS = { blue: '#1a56c4', red: '#c4281b', orange: '#e2691b', yellow: '#f0b81c', green: '#1f7a4d', silver: '#a9b3b6', white: '#f4f6f5', black: '#2a3034' };
+
+const storedVehicle = storage.getJSON('vehicle') || {};
+const vehicle = {
+  shape: Object.hasOwn(VEHICLES, storedVehicle.shape) ? storedVehicle.shape : 'arrow',
+  color: Object.hasOwn(COLORS, storedVehicle.color) ? storedVehicle.color : 'blue'
+};
+
+function vehicleArt(shape = vehicle.shape, color = vehicle.color) {
+  const art = icon(40, 72, VEHICLES[shape][1].replaceAll('COLOR', COLORS[color]));
+  art.classList.add('vehicle-art');
+  return art;
+}
+
+function drawVehiclePicker() {
+  const option = (group, value, label, face) => {
+    const input = el('input', { type: 'radio', name: 'vehicle-' + group, value, checked: vehicle[group] === value });
+    input.setAttribute('aria-label', label);
+    input.addEventListener('change', () => {
+      vehicle[group] = value;
+      storage.set('vehicle', JSON.stringify(vehicle));
+      if (group === 'color') $('vehicle-shapes').querySelectorAll('input').forEach(shape => shape.nextSibling.firstChild.replaceWith(vehicleArt(shape.value)));
+      state.nav?.marker?.getElement().replaceChildren(vehicleArt(navShape()));
+      document.querySelector('[data-vehicle] .vehicle-art')?.replaceWith(vehicleArt());
+    });
+    return el('label', { title: label }, input, face);
+  };
+  $('vehicle-shapes').replaceChildren(...Object.entries(VEHICLES).map(([value, [label]]) => option('shape', value, label, el('span', {}, vehicleArt(value), label))));
+  $('vehicle-colors').replaceChildren(...Object.entries(COLORS).map(([value, hex]) => {
+    const face = el('span');
+    face.style.background = hex;
+    return option('color', value, value[0].toUpperCase() + value.slice(1), face);
+  }));
+}
+
+const navShape = () => state.mode === 'auto' ? vehicle.shape : 'arrow';
+
+function openVehicle() {
+  drawVehiclePicker();
+  $('vehicle').showModal();
+}
 
 /* ---------- Routing ---------- */
 
@@ -671,6 +1130,7 @@ const ARROWS = {
   merge: 'M10 29l6-10V5M8 13l8-8 8 8M22 29l-4-6',
   roundabout: 'M16 30v-6M16 24a7 7 0 1 1 6-3.500M22 14l6-6M20 8h8v8',
   ferry: 'M4 21h24l-4 7H8zM9 21v-8h14v8M16 13V6',
+  stop: 'M9 29V4h15l-4 6 4 6H9',
   start: 'M16 8a8 8 0 1 1 0 16 8 8 0 0 1 0-16z',
   arrive: 'M9 29V4h15l-4 6 4 6H9'
 };
@@ -707,14 +1167,27 @@ function finishRoute(route) {
   return route;
 }
 
-function fromValhalla(trip) {
-  const leg = trip.legs[0];
-  return finishRoute({
+// Joins the legs between stops into one line and one list of steps.
+function joinLegs(legs, places) {
+  const coords = [], steps = [], stops = [];
+  let seconds = 0;
+  legs.forEach((leg, i) => {
+    const offset = Math.max(0, coords.length - 1);
+    append(coords, i ? leg.coords.slice(1) : leg.coords);
+    for (const step of leg.steps) steps.push({ ...step, index: Math.min(offset + step.index, coords.length - 1) });
+    seconds += leg.seconds;
+    if (i === legs.length - 1) return;
+    const text = 'Arrive at stop ' + (i + 1) + ', ' + shortName(places[i + 1]);
+    Object.assign(steps.at(-1), { kind: 'stop', text, note: formatTime(seconds) + ' into the trip' });
+    stops.push({ index: coords.length - 1, place: places[i + 1] });
+  });
+  return { coords, steps, stops };
+}
+
+function fromValhalla(trip, places) {
+  const legs = trip.legs.map(leg => ({
     coords: decodePolyline(leg.shape, 6),
-    meters: trip.summary.length * 1000,
-    seconds: trip.summary.time,
-    toll: trip.summary.has_toll,
-    ferry: trip.summary.has_ferry,
+    seconds: leg.summary.time,
     steps: leg.maneuvers.map(m => ({
       kind: VALHALLA_KINDS[m.type] || 'straight',
       text: m.instruction,
@@ -722,6 +1195,13 @@ function fromValhalla(trip) {
       meters: m.length * 1000,
       index: m.begin_shape_index
     }))
+  }));
+  return finishRoute({
+    ...joinLegs(legs, places),
+    meters: trip.summary.length * 1000,
+    seconds: trip.summary.time,
+    toll: trip.summary.has_toll,
+    ferry: trip.summary.has_ferry
   });
 }
 
@@ -753,39 +1233,43 @@ function describeOsrmStep({ maneuver, name, ref, destinations, mode }) {
   }
 }
 
-function fromOsrm(route) {
-  const coords = [], steps = [];
-  for (const step of route.legs[0].steps) {
-    const [kind, text] = describeOsrmStep(step);
-    steps.push({
-      kind, text,
-      names: [...(step.ref || '').split(';').map(s => s.trim()), step.name].filter(Boolean),
-      meters: step.distance,
-      index: Math.max(0, coords.length - 1)
-    });
-    const points = decodePolyline(step.geometry, 5);
-    coords.push(...(coords.length ? points.slice(1) : points));
-  }
+function fromOsrm(route, places) {
+  const legs = route.legs.map(leg => {
+    const coords = [], steps = [];
+    for (const step of leg.steps) {
+      const [kind, text] = describeOsrmStep(step);
+      steps.push({
+        kind, text,
+        names: [...(step.ref || '').split(';').map(s => s.trim()), step.name].filter(Boolean),
+        meters: step.distance,
+        index: Math.max(0, coords.length - 1)
+      });
+      const line = decodePolyline(step.geometry, 5);
+      append(coords, coords.length ? line.slice(1) : line);
+    }
+    return { coords, steps, seconds: leg.duration };
+  });
   return finishRoute({
-    coords, steps, meters: route.distance, seconds: route.duration,
-    toll: false, ferry: route.legs[0].steps.some(s => s.mode === 'ferry')
+    ...joinLegs(legs, places),
+    meters: route.distance, seconds: route.duration,
+    toll: false, ferry: route.legs.some(leg => leg.steps.some(step => step.mode === 'ferry'))
   });
 }
 
-async function valhallaRoutes(from, to, signal) {
+async function valhallaRoutes(places, signal) {
   const avoid = id => $(id).checked ? 0 : undefined;
   const costing = state.mode === 'auto'
     ? { use_tolls: avoid('avoid-tolls'), use_highways: avoid('avoid-highways'), use_ferry: avoid('avoid-ferries') }
     : { use_ferry: avoid('avoid-ferries') };
   const query = {
-    locations: [from, to].map(p => ({ lat: +p.lat.toFixed(6), lon: +p.lng.toFixed(6) })),
+    locations: places.map(p => ({ lat: +p.lat.toFixed(6), lon: +p.lng.toFixed(6) })),
     costing: state.mode,
     costing_options: { [state.mode]: costing },
     units: 'kilometers',
-    alternates: 2
+    ...(places.length === 2 && { alternates: 2 })
   };
   const data = await getJSON(API.route + '?json=' + encodeURIComponent(JSON.stringify(query)), signal);
-  if (data.trip) return [data.trip, ...(data.alternates || []).map(a => a.trip)].map(fromValhalla);
+  if (data.trip) return [data.trip, ...(data.alternates || []).map(a => a.trip)].map(trip => fromValhalla(trip, places));
 
   const travel = state.mode === 'bicycle' ? 'bike' : 'walk';
   if (data.error_code === 154) {
@@ -796,26 +1280,27 @@ async function valhallaRoutes(from, to, signal) {
   throw new Error(data.error);
 }
 
-async function longRoutes(from, to, signal) {
-  const points = [from, to].map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';');
-  const data = await getJSON(API.longRoute + '/' + points + '?overview=false&steps=true&alternatives=true&geometries=polyline', signal);
+async function longRoutes(places, signal) {
+  const path = places.map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';');
+  const data = await getJSON(API.longRoute + '/' + path + '?overview=false&steps=true&alternatives=' + (places.length === 2) + '&geometries=polyline', signal);
   if (data.code === 'NoRoute') throw new RouteError('No route between these places', 'There may be no road connecting them.', 442);
   if (data.code !== 'Ok') throw new Error(data.message || data.code);
-  return data.routes.map(fromOsrm);
+  return data.routes.map(route => fromOsrm(route, places));
 }
 
-async function fetchRoutes(from, to, signal) {
-  const far = metersBetween([from.lng, from.lat], [to.lng, to.lat]) > ROUTE_LIMIT_M;
-  if (state.mode !== 'auto') return { routes: await valhallaRoutes(from, to, signal), notice: '' };
+async function fetchRoutes(places, signal) {
+  const span = places.slice(1).reduce((sum, place, i) => sum + metersBetween([places[i].lng, places[i].lat], [place.lng, place.lat]), 0);
+  const far = span > ROUTE_LIMIT_M;
+  if (state.mode !== 'auto') return { routes: await valhallaRoutes(places, signal), notice: '' };
   if (!far) {
-    try { return { routes: await valhallaRoutes(from, to, signal), notice: '' }; }
+    try { return { routes: await valhallaRoutes(places, signal), notice: '' }; }
     catch (error) {
       if (signal.aborted || [171, 442].includes(error.code)) throw error;
     }
   }
   const avoiding = ['avoid-tolls', 'avoid-highways', 'avoid-ferries'].some(id => $(id).checked);
   return {
-    routes: await longRoutes(from, to, signal),
+    routes: await longRoutes(places, signal),
     notice: avoiding ? 'Your “avoid” options could not be applied to this route. They only work on trips under about 900 miles.'
       : 'Toll information is not available for this route.'
   };
@@ -830,12 +1315,12 @@ function clearRoutes() {
 
 async function update() {
   saveLink();
-  if (!state.from || !state.to) {
+  if (!tripReady()) {
     clearRoutes();
-    const only = state.from || state.to;
+    const [only] = tripPlaces();
     if (only) map?.easeTo({ center: [only.lng, only.lat], zoom: Math.max(map.getZoom(), 14), padding: visiblePadding() });
-    const empty = state.from ? 'to' : 'from';
-    if (only && !fields[empty].input.value) fields[empty].input.focus();
+    const empty = points.find(point => !point.place);
+    if (only && !empty.input.value) empty.input.focus();
     return;
   }
   document.activeElement?.blur();
@@ -845,7 +1330,7 @@ async function update() {
   drawRoutes();
   showMessage('loading');
   try {
-    const { routes, notice } = await fetchRoutes(state.from, state.to, request.signal);
+    const { routes, notice } = await fetchRoutes(tripPlaces(), request.signal);
     if (request.signal.aborted) return;
     Object.assign(state, { routes, notice, active: 0 });
     $('results').classList.remove('open');
@@ -864,9 +1349,8 @@ async function update() {
 async function submit() {
   try {
     showMessage('loading');
-    await fields.from.resolve();
-    await fields.to.resolve();
-    if (!state.from && !state.to) return renderResults();
+    for (const point of [...points]) await point.resolve();
+    if (!filledPoints().length) return renderResults();
     await update();
   } catch (error) {
     showMessage('error', error instanceof RouteError ? error
@@ -883,8 +1367,10 @@ function setSheet({ empty = false, route = false }) {
   $('app').classList.toggle('has-sheet', !empty);
   $('search').classList.toggle('compact', route);
   if (route) {
-    $('trip-from').textContent = 'From ' + state.from.name;
-    $('trip-to').textContent = state.to.name;
+    const places = tripPlaces(), stops = places.length - 2;
+    $('trip-from').textContent = 'From ' + shortName(places[0]) + (stops ? ', ' + stops + (stops > 1 ? ' stops' : ' stop') : '');
+    $('trip-to').textContent = places.at(-1).name;
+    $('trip-add').hidden = points.length >= MAX_POINTS;
   }
   syncGrip();
 }
@@ -923,6 +1409,7 @@ function shieldFor(name) {
 }
 
 function renderResults() {
+  elevationMarker?.remove();
   const body = $('results-body');
   const route = state.routes[state.active];
   if (!route) {
@@ -943,11 +1430,12 @@ function renderResults() {
     el('div', { className: 'summary-time', textContent: formatTime(route.seconds) }),
     el('div', { className: 'summary-meta', textContent: formatDistance(route.meters) + ', arrive ' + formatArrival(route.seconds) }),
     el('div', { className: 'summary-via', textContent: [route.via.length && 'Via ' + route.via.join(' and '), extras].filter(Boolean).join(', ') }),
+    el('div', { className: 'summary-gas', id: 'summary-gas', hidden: true }),
     el('div', { className: 'summary-actions' }, start, share)));
 
   const more = el('div', { className: 'more' });
   if (state.notice) more.append(el('p', { className: 'notice', textContent: state.notice }));
-  more.append(el('p', { className: 'notice', textContent: 'Times do not include live traffic.' }));
+  more.append(el('p', { className: 'notice', textContent: 'Times do not include live traffic' + (route.stops.length ? ' or time spent at stops.' : '.') }), tripTools());
 
   if (state.routes.length > 1) {
     const list = el('div', { className: 'alternates' });
@@ -964,11 +1452,15 @@ function renderResults() {
     more.append(list);
   }
 
+  if (state.mode === 'auto') more.append(gasSection(route));
+  more.append(elevationSection(route));
+
   const steps = el('ol', { className: 'steps' });
   route.steps.forEach((step, i) => {
     const text = el('span', {}, step.text);
     const shields = [...new Map(step.names.map(n => [n, shieldFor(n)]).filter(([, s]) => s)).values()].slice(0, 3);
     if (shields.length) text.append(el('span', { className: 'shields' }, ...shields));
+    if (step.note) text.append(el('span', { className: 'distance', textContent: step.note }));
     if (step.meters > 0) text.append(el('span', { className: 'distance', textContent: formatDistance(step.meters) }));
     const button = el('button', { type: 'button' }, arrow(step.kind, 28), text);
     button.addEventListener('click', () => {
@@ -981,7 +1473,194 @@ function renderResults() {
   });
   more.append(el('h2', { className: 'steps-title', textContent: 'Steps' }), steps);
   body.replaceChildren(summary, more);
+  showGasCost(route);
   setSheet({ route: true });
+}
+
+/* ---------- Trip tools, gas and elevation ---------- */
+
+function tripTools() {
+  const destination = tripPlaces().at(-1);
+  const query = savableQuery(destination);
+  const save = el('button', { type: 'button', className: 'text-button' });
+  const label = () => {
+    const saved = savedPlaces().some(item => item.query === query);
+    save.textContent = saved ? 'Destination saved' : 'Save destination';
+    save.setAttribute('aria-pressed', String(saved));
+  };
+  save.addEventListener('click', () => {
+    if (save.getAttribute('aria-pressed') === 'true') return browseSaved();
+    if (storePlaces([...savedPlaces(), { id: 'f' + Date.now(), name: shortName(destination), query }])) toast('Saved. Rename it under Saved.');
+    label();
+  });
+  label();
+  const tools = el('div', { className: 'tools' }, save);
+  if (state.mode === 'auto') {
+    const change = el('button', { type: 'button', className: 'text-button' }, vehicleArt(), 'Change vehicle');
+    change.dataset.vehicle = '';
+    change.addEventListener('click', openVehicle);
+    tools.append(change);
+  }
+  return tools;
+}
+
+const LITERS_PER_GALLON = 3.785412;
+const MPG_TO_L_PER_100KM = 235.2146;
+const readNumber = text => { const value = Number(text.trim().replace(/^\$/, '').replace(',', '.')); return value > 0 && Number.isFinite(value) ? value : 0; };
+
+// Stored as miles per gallon and price per gallon, whatever units are showing.
+const gas = { mpg: 0, price: 0, ...storage.getJSON('gas') };
+
+function gasSection(route) {
+  const metric = $('metric').checked;
+  const field = (id, label, value, placeholder, apply) => {
+    const input = el('input', { id, className: 'text-field', type: 'text', inputMode: 'decimal', autocomplete: 'off', placeholder, value: value ? String(+value.toFixed(2)) : '' });
+    input.addEventListener('input', () => {
+      const number = readNumber(input.value);
+      input.setAttribute('aria-invalid', String(Boolean(input.value.trim()) && !number));
+      apply(number);
+      storage.set('gas', JSON.stringify(gas));
+      showGasCost(route);
+    });
+    return el('div', {}, el('label', { htmlFor: id, textContent: label }), input);
+  };
+  return el('section', { className: 'detail' }, el('h2', { textContent: 'Gas cost' }),
+    el('div', { className: 'gas-fields' },
+      metric ? field('gas-economy', 'Liters per 100 km', gas.mpg && MPG_TO_L_PER_100KM / gas.mpg, 'Such as 9', n => { gas.mpg = n && MPG_TO_L_PER_100KM / n; })
+        : field('gas-economy', 'Miles per gallon', gas.mpg, 'Such as 28', n => { gas.mpg = n; }),
+      metric ? field('gas-price', 'Price per liter', gas.price / LITERS_PER_GALLON, 'Local price', n => { gas.price = n * LITERS_PER_GALLON; })
+        : field('gas-price', 'Price per gallon', gas.price, 'Local price', n => { gas.price = n; })),
+    el('p', { id: 'gas-result' }));
+}
+
+function showGasCost(route) {
+  const line = $('summary-gas');
+  const ready = state.mode === 'auto' && gas.mpg > 0 && gas.price > 0;
+  line.hidden = !ready;
+  const result = $('gas-result');
+  if (!result) return;
+  if (!ready) { result.textContent = 'Enter both to see what this trip costs. They are remembered for next time.'; return; }
+  const gallons = route.meters / 1609.344 / gas.mpg;
+  const cost = '$' + (gallons * gas.price).toFixed(2);
+  const amount = $('metric').checked ? (gallons * LITERS_PER_GALLON).toFixed(1) + ' liters' : gallons.toFixed(1) + ' gallons';
+  line.textContent = 'About ' + cost + ' in gas';
+  result.textContent = 'About ' + cost + ' one way, using ' + amount + '. Hills, speed and traffic change this.';
+}
+
+async function loadElevation(route) {
+  const total = route.along.at(-1), samples = [];
+  let i = 0;
+  for (let n = 0; n < ELEVATION_SAMPLES; n++) {
+    const along = total * n / (ELEVATION_SAMPLES - 1);
+    while (i < route.along.length - 2 && route.along[i + 1] < along) i++;
+    const t = (along - route.along[i]) / (route.along[i + 1] - route.along[i] || 1);
+    const [a, b] = [route.coords[i], route.coords[i + 1]];
+    samples.push({ along, point: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] });
+  }
+  const query = { encoded_polyline: encodePolyline(samples.map(sample => sample.point)) };
+  const { height } = await getJSON(API.height + '?json=' + encodeURIComponent(JSON.stringify(query)));
+  if (height?.length !== samples.length) throw new Error('No elevation');
+  const known = samples.map((sample, n) => ({ ...sample, height: height[n] })).filter(sample => Number.isFinite(sample.height));
+  if (known.length < 2) throw new Error('No elevation');
+  return known;
+}
+
+// Ignores wobbles under 5 m so flat roads do not add up to a climb.
+function climbAndDescent(samples) {
+  let climb = 0, descent = 0, level = samples[0].height;
+  for (const { height } of samples) {
+    if (Math.abs(height - level) < 5) continue;
+    if (height > level) climb += height - level; else descent += level - height;
+    level = height;
+  }
+  return { climb, descent };
+}
+
+function elevationSection(route) {
+  const content = el('div', {}, el('p', { textContent: 'Loading elevation…' }));
+  const load = () => {
+    // One request per route, shared by every redraw.
+    route.elevation ||= loadElevation(route);
+    route.elevation.then(samples => drawElevation(content, samples), () => {
+      route.elevation = null;
+      const retry = el('button', { type: 'button', className: 'text-button', textContent: 'Try again' });
+      retry.addEventListener('click', () => { content.replaceChildren(el('p', { textContent: 'Loading elevation…' })); load(); });
+      content.replaceChildren(el('p', { textContent: 'Elevation is not available right now.' }), retry);
+    });
+  };
+  load();
+  return el('section', { className: 'detail' }, el('h2', { textContent: 'Elevation' }), content);
+}
+
+function drawElevation(content, samples) {
+  const heights = samples.map(sample => sample.height);
+  const low = Math.min(...heights), high = Math.max(...heights), total = samples.at(-1).along;
+  const { climb, descent } = climbAndDescent(samples);
+  const summary = el('p', { textContent: 'About ' + formatHeight(climb) + ' up and ' + formatHeight(descent) + ' down. Highest ' + formatHeight(high) + ', lowest ' + formatHeight(low) + '.' });
+  const chart = el('div', { className: 'elevation-chart', tabIndex: 0 });
+  const readout = el('div', { className: 'elevation-readout' });
+  const hint = 'Drag across the chart to see any point';
+  readout.textContent = hint;
+  for (const [name, value] of Object.entries({ role: 'slider', 'aria-label': 'Elevation along the route', 'aria-valuemin': 0, 'aria-valuemax': samples.length - 1, 'aria-valuenow': 0, 'aria-valuetext': formatHeight(heights[0]) + ' at the start' })) chart.setAttribute(name, value);
+  let selected = -1, x, y;
+
+  function draw() {
+    const { clientWidth: width, clientHeight: height } = chart;
+    if (!width) return;
+    // At least 60 m of range, so a flat road looks flat.
+    const spread = Math.max(high - low, 60), middle = (high + low) / 2;
+    x = sample => sample.along / total * width;
+    y = sample => 8 + (height - 16) * (1 - (sample.height - middle + spread / 2) / spread);
+    const line = samples.map(sample => x(sample).toFixed(1) + ' ' + y(sample).toFixed(1)).join('L');
+    chart.replaceChildren(icon(width, height,
+      '<path class="elevation-area" d="M0 ' + height + 'L' + line + 'L' + width + ' ' + height + 'z"/><path class="elevation-base" d="M0 ' + height + 'H' + width + '"/>' +
+      '<path class="elevation-line" d="M' + line + '"/><path class="elevation-cursor" d=""/><circle class="elevation-dot" r="5" visibility="hidden"/>'));
+    if (selected >= 0) select(selected);
+  }
+
+  function select(index) {
+    selected = index;
+    const sample = samples[index];
+    const dot = chart.querySelector('.elevation-dot');
+    dot.setAttribute('cx', x(sample));
+    dot.setAttribute('cy', y(sample));
+    dot.setAttribute('visibility', 'visible');
+    chart.querySelector('.elevation-cursor').setAttribute('d', 'M' + x(sample) + ' 0V' + chart.clientHeight);
+    const text = formatHeight(sample.height) + (sample.along ? ' after ' + formatDistance(sample.along) : ' at the start');
+    readout.textContent = text;
+    chart.setAttribute('aria-valuenow', index);
+    chart.setAttribute('aria-valuetext', text);
+    if (!map) return;
+    elevationMarker ||= new maplibregl.Marker({ element: el('div', { className: 'marker-elevation' }) });
+    elevationMarker.setLngLat(sample.point).addTo(map);
+  }
+
+  function clearSelection() {
+    selected = -1;
+    readout.textContent = hint;
+    chart.querySelector('.elevation-dot')?.setAttribute('visibility', 'hidden');
+    chart.querySelector('.elevation-cursor')?.setAttribute('d', '');
+    elevationMarker?.remove();
+  }
+
+  const track = event => {
+    const box = chart.getBoundingClientRect();
+    const along = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) * total;
+    select(samples.reduce((best, sample, i) => Math.abs(sample.along - along) < Math.abs(samples[best].along - along) ? i : best, 0));
+  };
+  chart.addEventListener('pointerdown', track);
+  chart.addEventListener('pointermove', track);
+  chart.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') clearSelection(); });
+  chart.addEventListener('blur', clearSelection);
+  chart.addEventListener('keydown', event => {
+    const last = samples.length - 1;
+    const next = { ArrowRight: selected + 4, ArrowUp: selected + 4, ArrowLeft: selected - 4, ArrowDown: selected - 4, Home: 0, End: last }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    select(Math.min(last, Math.max(0, next)));
+  });
+  content.replaceChildren(summary, chart, el('div', { className: 'elevation-ends' }, el('span', { textContent: 'Start' }), el('span', { textContent: formatDistance(total) })), readout);
+  new ResizeObserver(draw).observe(chart);
 }
 
 function selectRoute(index) {
@@ -995,8 +1674,9 @@ function selectRoute(index) {
 
 function linkHash() {
   const params = new URLSearchParams();
-  if (state.from) params.set('from', state.from.query);
-  if (state.to) params.set('to', state.to.query);
+  points.forEach(({ place }, i) => {
+    if (place) params.append(i === 0 ? 'from' : i === points.length - 1 ? 'to' : 'stop', place.query);
+  });
   if (state.mode !== 'auto') params.set('mode', state.mode);
   return params.toString();
 }
@@ -1093,28 +1773,29 @@ function addRouteLayers() {
   drawRoutes();
 }
 
-function drawMarker(end) {
-  const place = state[end];
-  markers[end]?.remove();
-  delete markers[end];
-  if (!place || !map) return;
-  const node = el('div', { className: 'marker marker-' + end });
-  if (end === 'to') {
-    node.innerHTML = '<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 1A14 14 0 0 0 1 15c0 10 14 24 14 24s14-14 14-24A14 14 0 0 0 15 1z" fill="#c4281b" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>';
-  }
-  const marker = new maplibregl.Marker({ element: node, anchor: end === 'to' ? 'bottom' : 'center', draggable: true })
-    .setLngLat([place.lng, place.lat]).addTo(map);
-  node.setAttribute('aria-label', end === 'to' ? 'Destination' : 'Start');
-  marker.on('dragend', () => { const { lng, lat } = marker.getLngLat(); setFromMap(end, lng, lat); });
-  markers[end] = marker;
+function drawMarkers() {
+  for (const point of points) { point.marker?.remove(); point.marker = null; }
+  if (!map) return;
+  const filled = filledPoints();
+  filled.forEach((point, i) => {
+    const kind = point === points[0] ? 'from' : i === filled.length - 1 ? 'to' : 'stop';
+    const node = el('div', { className: 'marker marker-' + kind });
+    if (kind === 'to') node.append(icon(30, 40, '<path d="M15 1A14 14 0 0 0 1 15c0 10 14 24 14 24s14-14 14-24A14 14 0 0 0 15 1z" fill="#c4281b" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/>'));
+    if (kind === 'stop') node.textContent = i;
+    const marker = new maplibregl.Marker({ element: node, anchor: kind === 'to' ? 'bottom' : 'center', draggable: true })
+      .setLngLat([point.place.lng, point.place.lat]).addTo(map);
+    node.setAttribute('aria-label', { from: 'Start', to: 'Destination', stop: 'Stop ' + i }[kind]);
+    marker.on('dragend', () => { const { lng, lat } = marker.getLngLat(); setFromMap(point, lng, lat); });
+    point.marker = marker;
+  });
 }
 
-async function setFromMap(end, lng, lat) {
+async function setFromMap(point, lng, lat) {
   if (!inContinent(lng, lat)) {
-    drawMarker(end);
+    drawMarkers();
     return toast('That spot is outside North America.');
   }
-  fields[end].set(await nameOfPoint(lng, lat));
+  point.set(await nameOfPoint(lng, lat));
   update();
 }
 
@@ -1125,6 +1806,7 @@ function setUpMapMenu() {
   const show = event => {
     if (state.nav) return;
     point = event.lngLat;
+    menu.querySelector('[data-set="stop"]').hidden = !tripReady() || points.length >= MAX_POINTS;
     menu.hidden = false;
     const { clientWidth, clientHeight } = map.getContainer();
     menu.style.left = Math.min(event.point.x, clientWidth - menu.offsetWidth - 8) + 'px';
@@ -1142,7 +1824,8 @@ function setUpMapMenu() {
     const end = event.target.dataset.set;
     if (!end) return;
     hide();
-    setFromMap(end, point.lng, point.lat);
+    const row = end === 'from' ? points[0] : end === 'to' ? points.at(-1) : points.find(item => !item.place && !item.input.value) || addPoint();
+    setFromMap(row, point.lng, point.lat);
   });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
 }
@@ -1195,9 +1878,9 @@ function speak(text) {
 const spokenDistance = meters => formatDistance(meters)
   .replace(/ mi$/, ' miles').replace(/ ft$/, ' feet').replace(/ km$/, ' kilometers').replace(/ m$/, ' meters').replace(/^1\.0 (mile|kilometer)s$/, '1 $1');
 
-function nearestOnRoute(route, point, start, end) {
+function nearestOnRoute(route, point, start, end, travelled = null) {
   const kx = 111320 * Math.cos(point[1] * RAD), ky = 110540;
-  let best = { distance: Infinity };
+  let best = { distance: Infinity, score: Infinity };
   for (let i = Math.max(0, start); i < Math.min(end, route.coords.length - 1); i++) {
     const a = route.coords[i], b = route.coords[i + 1];
     const ax = (a[0] - point[0]) * kx, ay = (a[1] - point[1]) * ky;
@@ -1205,7 +1888,10 @@ function nearestOnRoute(route, point, start, end) {
     const lengthSquared = dx * dx + dy * dy;
     const t = lengthSquared ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / lengthSquared)) : 0;
     const distance = Math.hypot(ax + t * dx, ay + t * dy);
-    if (distance < best.distance) best = { distance, index: i, along: route.along[i] + t * (route.along[i + 1] - route.along[i]) };
+    const along = route.along[i] + t * (route.along[i + 1] - route.along[i]);
+    // When a road is used in both directions, the part closest to where we just were wins.
+    const score = distance + (travelled === null ? 0 : Math.abs(along - travelled) * 0.02);
+    if (score < best.score) best = { distance, score, index: i, along };
   }
   return best;
 }
@@ -1219,9 +1905,10 @@ function showTurn(kind, distance, text) {
 function startNavigation() {
   if (!navigator.geolocation) return toast('This browser does not share location, so live navigation cannot start.');
   if (!map) return toast('Live navigation needs the map, which did not load.');
-  state.nav = { following: true, voice: storage.get('voice') !== 'off', index: 0, misses: 0, said: '', lastReroute: 0 };
+  state.nav = { following: true, voice: storage.get('voice') !== 'off', index: 0, along: 0, stop: 0, misses: 0, said: '', lastReroute: 0, lastFix: 0 };
   syncVoice();
   document.body.classList.add('navigating');
+  $('results').classList.remove('open');
   map.resize();
   drawRoutes();
   const route = state.routes[state.active];
@@ -1230,7 +1917,11 @@ function startNavigation() {
   $('nav-remaining').textContent = formatDistance(route.meters);
   speak('Starting navigation');
   state.nav.watch = navigator.geolocation.watchPosition(onPosition, error => {
-    if (error.code !== 1) return showTurn('start', 'No GPS signal', 'Directions resume when your position is found');
+    if (error.code !== 1) {
+      // A single dropped reading is normal, so keep showing the last turn for a while.
+      if (state.nav && !state.nav.arrived && Date.now() - state.nav.lastFix > 10000) showTurn('start', 'No GPS signal', 'Directions resume when your position is found');
+      return;
+    }
     endNavigation();
     toast('Live navigation needs your location. Allow it for this page, then press Start again.');
   }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
@@ -1270,12 +1961,16 @@ async function reroute(here) {
   showTurn('uturn-left', 'Rerouting', 'Finding a route from where you are');
   speak('Rerouting');
   try {
-    const { routes, notice } = await fetchRoutes(here, state.to, nav.request.signal);
+    // Stops already visited drop off the trip.
+    const ahead = filledPoints().slice(1 + nav.stop);
+    const { routes, notice } = await fetchRoutes([here, ...ahead.map(point => point.place)], nav.request.signal);
     if (state.nav !== nav) return;
+    const visited = filledPoints().slice(1, 1 + nav.stop);
     Object.assign(state, { routes, notice, active: 0 });
-    fields.from.set({ ...here });
+    for (const point of visited) { point.place = null; removePoint(point); }
+    points[0].set({ ...here });
     saveLink();
-    Object.assign(nav, { index: 0, misses: 0, said: '' });
+    Object.assign(nav, { index: 0, along: 0, stop: 0, misses: 0, said: '' });
     drawRoutes();
   } catch (error) {
     if (state.nav === nav) showTurn('start', 'Off route', error instanceof RouteError ? error.title : 'No connection. Trying again shortly.');
@@ -1288,8 +1983,9 @@ function followMe(point, bearing) {
   const { nav } = state;
   nav.view = { center: point, bearing };
   if (!nav.marker) {
-    const node = el('div', { className: 'marker-me' });
-    node.innerHTML = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2l9 21-9-5-9 5z" fill="#1a56c4" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/></svg>';
+    const node = el('button', { type: 'button', className: 'marker-me' }, vehicleArt(navShape()));
+    if (state.mode === 'auto') node.addEventListener('click', openVehicle);
+    node.setAttribute('aria-label', state.mode === 'auto' ? 'You are here. Change vehicle' : 'You are here');
     nav.marker = new maplibregl.Marker({ element: node, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(point).addTo(map);
   }
   nav.marker.setLngLat(point).setRotation(bearing);
@@ -1299,12 +1995,16 @@ function followMe(point, bearing) {
 function onPosition({ coords }) {
   const { nav } = state;
   if (!nav || nav.arrived) return;
+  nav.lastFix = Date.now();
   const route = state.routes[state.active];
   const point = [coords.longitude, coords.latitude];
 
   // Look just ahead first so a route that crosses itself does not jump, then everywhere.
-  let near = nearestOnRoute(route, point, nav.index - 20, nav.index + 400);
-  if (near.distance > OFF_ROUTE_M) near = nearestOnRoute(route, point, 0, route.coords.length);
+  // Only look between the last stop and the next one, so an out-and-back road cannot confuse them.
+  const first = route.stops[nav.stop - 1]?.index ?? 0;
+  const limit = route.stops[nav.stop]?.index ?? route.coords.length;
+  let near = nearestOnRoute(route, point, Math.max(first, nav.index - 20), Math.min(nav.index + 400, limit), nav.along);
+  if (near.distance > OFF_ROUTE_M) near = nearestOnRoute(route, point, first, limit);
   const segment = bearingBetween(route.coords[near.index], route.coords[near.index + 1]);
   const moving = coords.speed > 1.5 && Number.isFinite(coords.heading);
   followMe(point, moving ? coords.heading : segment);
@@ -1317,6 +2017,17 @@ function onPosition({ coords }) {
     nav.misses = 0;
   }
   nav.index = near.index;
+  nav.along = near.along;
+
+  const nextStop = route.stops[nav.stop];
+  if (nextStop && near.distance < OFF_ROUTE_M && route.along[nextStop.index] - near.along < 35) {
+    nav.stop++;
+    nav.index = nextStop.index;
+    nav.along = route.along[nextStop.index];
+    nav.said = '';
+    showTurn('stop', 'Stop ' + nav.stop, shortName(nextStop.place));
+    return speak('You have arrived at stop ' + nav.stop + ', ' + shortName(nextStop.place));
+  }
 
   const total = route.along.at(-1);
   const remaining = Math.max(0, total - near.along);
@@ -1326,7 +2037,7 @@ function onPosition({ coords }) {
 
   if (remaining < 30 && near.distance < OFF_ROUTE_M) {
     nav.arrived = true;
-    showTurn('arrive', 'Arrived', state.to.name);
+    showTurn('arrive', 'Arrived', tripPlaces().at(-1).name);
     $('nav-time').textContent = 'You are here';
     $('nav-remaining').textContent = '';
     return speak('You have arrived.');
@@ -1366,25 +2077,48 @@ $('trip').addEventListener('click', () => {
 });
 
 $('swap').addEventListener('click', () => {
-  const { from, to } = state;
-  const text = { from: fields.from.input.value, to: fields.to.input.value };
-  fields.from.set(to);
-  fields.to.set(from);
-  if (!to) fields.from.input.value = text.to;
-  if (!from) fields.to.input.value = text.from;
-  if (from || to) update();
+  const texts = points.map(point => point.input.value).reverse();
+  const places = points.map(point => point.place).reverse();
+  points.forEach((point, i) => {
+    point.set(places[i]);
+    if (!places[i]) point.input.value = texts[i];
+  });
+  refreshPoints();
+  if (filledPoints().length) update();
 });
+
+$('add-stop').addEventListener('click', editNewStop);
+$('trip-add').addEventListener('click', editNewStop);
+
+for (const button of document.querySelectorAll('[data-shortcut]')) {
+  button.addEventListener('click', () => {
+    const saved = savedPlaces().find(item => item.id === button.dataset.shortcut);
+    if (saved.query) goToSaved(saved); else editSaved(saved);
+  });
+}
+$('saved-open').addEventListener('click', browseSaved);
+$('saved-add').addEventListener('click', () => editSaved({ id: 'f' + Date.now(), name: '', query: '' }));
+$('saved-cancel').addEventListener('click', browseSaved);
+$('saved-form').addEventListener('submit', saveEdited);
+$('saved').addEventListener('close', () => savedCombo.stop());
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.addEventListener('click', event => {
+    const box = dialog.getBoundingClientRect();
+    const outside = event.target === dialog && (event.clientY < box.top || event.clientY > box.bottom || event.clientX < box.left || event.clientX > box.right);
+    if (outside || event.target.closest('[data-close]')) dialog.close();
+  });
+}
 
 for (const radio of document.querySelectorAll('[name="mode"]')) {
   radio.addEventListener('change', () => {
     state.mode = radio.value;
     for (const id of ['avoid-tolls', 'avoid-highways']) $(id).disabled = state.mode !== 'auto';
-    if (state.from && state.to) update(); else saveLink();
+    if (tripReady()) update(); else saveLink();
   });
 }
 
 for (const id of ['avoid-tolls', 'avoid-highways', 'avoid-ferries']) {
-  $(id).addEventListener('change', () => { if (state.from && state.to) update(); });
+  $(id).addEventListener('change', () => { if (tripReady()) update(); });
 }
 
 $('metric').addEventListener('change', () => {
@@ -1442,19 +2176,22 @@ async function openLink() {
   const params = new URLSearchParams(location.hash.slice(1));
   const mode = document.querySelector('[name="mode"][value="' + CSS.escape(params.get('mode') || 'auto') + '"]');
   if (mode && !mode.checked) { mode.checked = true; mode.dispatchEvent(new Event('change')); }
-  const ends = ['from', 'to'].filter(end => params.get(end));
-  if (!ends.length) return;
-  for (const end of ends) {
-    const query = params.get(end);
-    if (query === 'me') {
-      try { fields[end].set(await locate()); } catch (error) { toast(error.message); }
-    } else {
-      fields[end].input.value = query;
+  const queries = [params.get('from'), ...params.getAll('stop'), params.get('to')];
+  if (!queries.some(Boolean)) return;
+  while (points.length < Math.min(queries.length, MAX_POINTS)) addPoint();
+  for (const [i, point] of points.entries()) {
+    if (queries[i] === 'me') {
+      try { point.set(await locate()); } catch (error) { toast(error.message); }
+    } else if (queries[i]) {
+      point.input.value = queries[i];
     }
   }
+  refreshPoints();
   submit();
 }
 
+addPoint();
+addPoint();
 $('metric').checked = storage.get('units') === 'metric';
 const savedType = storage.get('map-type');
 const firstType = ['day', 'night', 'satellite'].includes(savedType) ? savedType
